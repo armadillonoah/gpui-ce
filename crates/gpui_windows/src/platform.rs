@@ -118,6 +118,12 @@ impl WindowsPlatform {
             OleInitialize(None).context("unable to initialize Windows OLE")?;
         }
 
+        // The WGPU renderer owns its device and notices losing it, so with the
+        // `wgpu` feature no DirectX devices are created. The text system
+        // rasterizes through DirectWrite and needs no device either way.
+        #[cfg(feature = "wgpu")]
+        let directx_devices: Option<DirectXDevices> = None;
+        #[cfg(not(feature = "wgpu"))]
         let directx_devices = (!headless)
             .then(|| DirectXDevices::new().context("Creating DirectX devices"))
             .transpose()?;
@@ -241,6 +247,7 @@ impl WindowsPlatform {
             main_receiver: self.inner.main_receiver.clone(),
             platform_window_handle: self.handle,
             disable_direct_composition: self.disable_direct_composition,
+            #[cfg(not(feature = "wgpu"))]
             directx_devices: self.inner.state.directx_devices.borrow().clone().unwrap(),
             #[cfg(feature = "wgpu")]
             renderer_context: self.inner.state.renderer_context.clone(),
@@ -311,10 +318,9 @@ impl WindowsPlatform {
     }
 
     fn begin_vsync_thread(&self) {
-        let Some(directx_devices) = self.inner.state.directx_devices.borrow().clone() else {
-            return;
-        };
-        let mut directx_device = directx_devices;
+        // Without DirectX devices (the WGPU renderer), the thread still paces
+        // frames but has no device to watch.
+        let mut directx_devices = self.inner.state.directx_devices.borrow().clone();
         let platform_window: SafeHwnd = self.handle.into();
         let validation_number = self.inner.validation_number;
         let all_windows = Arc::downgrade(&self.raw_window_handles);
@@ -326,11 +332,12 @@ impl WindowsPlatform {
                 let vsync_provider = VSyncProvider::new();
                 loop {
                     vsync_provider.wait_for_vsync();
-                    if check_device_lost(&directx_device.device)
-                        || invalidate_devices.fetch_and(false, Ordering::Acquire)
+                    if let Some(directx_device) = directx_devices.as_mut()
+                        && (check_device_lost(&directx_device.device)
+                            || invalidate_devices.fetch_and(false, Ordering::Acquire))
                     {
                         if let Err(err) = handle_gpu_device_lost(
-                            &mut directx_device,
+                            directx_device,
                             platform_window.as_raw(),
                             validation_number,
                             &all_windows,
@@ -1210,6 +1217,7 @@ pub(crate) struct WindowCreationInfo {
     pub(crate) main_receiver: PriorityQueueReceiver<RunnableVariant>,
     pub(crate) platform_window_handle: HWND,
     pub(crate) disable_direct_composition: bool,
+    #[cfg(not(feature = "wgpu"))]
     pub(crate) directx_devices: DirectXDevices,
     #[cfg(feature = "wgpu")]
     pub(crate) renderer_context: crate::wgpu_renderer::Context,
