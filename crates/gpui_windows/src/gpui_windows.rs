@@ -5,10 +5,11 @@ mod destination_list;
 mod direct_manipulation;
 mod direct_write;
 mod directx_atlas;
+// Kept compiled under the `wgpu` feature too. When the `wgpu` feature selects
+// the WGPU renderer, `DirectXRenderer` and `DirectXDevices` are simply never
+// instantiated.
+#[cfg_attr(feature = "wgpu", allow(dead_code))]
 mod directx_devices;
-// Kept compiled under the `wgpu` feature too: `direct_write` shares its
-// shader/emoji-rasterization internals. When the `wgpu` feature selects the
-// WGPU renderer, `DirectXRenderer` is simply never instantiated.
 #[cfg_attr(feature = "wgpu", allow(dead_code, unfulfilled_lint_expectations))]
 mod directx_renderer;
 mod dispatcher;
