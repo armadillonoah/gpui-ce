@@ -190,10 +190,7 @@ impl WindowsWgpuRenderer {
 
     // WGPU's offscreen rendering needs gpui_wgpu's frame-capture, which the
     // `test-support` and `frame-capture` features enable.
-    #[cfg(all(
-        test,
-        not(any(feature = "test-support", feature = "frame-capture"))
-    ))]
+    #[cfg(all(test, not(any(feature = "test-support", feature = "frame-capture"))))]
     pub fn render_to_image(
         &mut self,
         _scene: &Scene,

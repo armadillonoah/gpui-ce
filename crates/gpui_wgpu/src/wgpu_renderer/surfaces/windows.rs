@@ -81,12 +81,7 @@ pub(super) fn draw_surfaces(
                     let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
                     SurfaceBinding::new(renderer, view.clone(), view)
                 });
-            renderer.draw_surface_binding(
-                surface,
-                SurfaceColorFormat::Rgba,
-                binding,
-                pass,
-            )?;
+            renderer.draw_surface_binding(surface, SurfaceColorFormat::Rgba, binding, pass)?;
             continue;
         }
         let Some(frame) = capture_frame(surface) else {
