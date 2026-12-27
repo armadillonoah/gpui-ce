@@ -139,7 +139,7 @@ pub struct WaylandWindowState {
     in_progress_window_controls: Option<WindowControls>,
     window_controls: WindowControls,
     client_inset: Option<Pixels>,
-    accesskit_adapter: Option<accesskit_unix::Adapter>,
+    accesskit_adapter: Option<crate::linux::accessibility::Adapter>,
     icon: Option<Arc<ImageBuffer<Rgba<u8>, Vec<u8>>>>,
     generated_icons: Vec<FileDescriptor>,
 }
@@ -2343,8 +2343,11 @@ impl PlatformWindow for WaylandWindow {
             callback: callbacks.deactivation,
         };
 
-        let adapter =
-            accesskit_unix::Adapter::new(activation_handler, action_handler, deactivation_handler);
+        let adapter = crate::linux::accessibility::Adapter::new(
+            activation_handler,
+            action_handler,
+            deactivation_handler,
+        );
 
         self.borrow_mut().accesskit_adapter = Some(adapter);
     }
