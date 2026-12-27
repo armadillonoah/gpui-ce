@@ -286,7 +286,7 @@ pub struct X11WindowState {
     edge_constraints: Option<EdgeConstraints>,
     pub handle: AnyWindowHandle,
     last_insets: [u32; 4],
-    accesskit_adapter: Option<accesskit_unix::Adapter>,
+    accesskit_adapter: Option<crate::linux::accessibility::Adapter>,
 }
 
 impl X11WindowState {
@@ -2025,8 +2025,11 @@ impl PlatformWindow for X11Window {
             callback: callbacks.deactivation,
         };
 
-        let adapter =
-            accesskit_unix::Adapter::new(activation_handler, action_handler, deactivation_handler);
+        let adapter = crate::linux::accessibility::Adapter::new(
+            activation_handler,
+            action_handler,
+            deactivation_handler,
+        );
 
         self.0.state.borrow_mut().accesskit_adapter = Some(adapter);
     }

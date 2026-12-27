@@ -13,6 +13,9 @@ workspace = true
 path = "src/gpui_linux.rs"
 
 [features]
+# Screen readers, over D-Bus. Off by default: accesskit_unix still needs zbus 5, which has no fix
+# for RUSTSEC-2026-0724.
+accessibility = ["dep:accesskit_unix"]
 default = ["wayland", "x11"]
 test-support = ["gpui/test-support"]
 wayland = [
@@ -49,7 +52,7 @@ x11 = [
 
 [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
 accesskit.workspace = true
-accesskit_unix.workspace = true
+accesskit_unix = { workspace = true, optional = true }
 anyhow.workspace = true
 bytemuck = "1"
 collections.workspace = true
@@ -70,7 +73,7 @@ url.workspace = true
 uuid.workspace = true
 
 # Always used
-oo7 = { version = "0.6", default-features = false, features = [
+oo7 = { version = "0.7", default-features = false, features = [
   "async-std",
   "native_crypto",
 ] }
